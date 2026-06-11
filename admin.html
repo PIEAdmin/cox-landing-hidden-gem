@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Cox Landing Hidden Gem</title>
+  <link rel="icon" href="./assets/logo-dark.jpeg">
+
+  <!-- FullCalendar -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #c9a84c;
+      --gold-light: #e8c97a;
+      --dark: #1a0f00;
+      --brown: #3d2200;
+      --cream: #f9f4ec;
+      --rust: #7a3b1e;
+      --green: #2e5b40;
+      --blue: #1e4070;
+      --red: #8b1a1a;
+      --gray: #888;
+    }
+    body { font-family: 'Lato', sans-serif; background: #0e0800; color: #e8ddc8; min-height: 100vh; }
+
+    /* ── Login ── */
+    .login-screen {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; background: linear-gradient(135deg, #0e0800 0%, #1a0f00 60%, #3d2200 100%);
+    }
+    .login-card {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(201,168,76,0.3);
+      border-radius: 16px; padding: 48px 40px; width: 360px;
+      text-align: center; backdrop-filter: blur(10px);
+    }
+    .login-logo { width: 90px; height: 90px; border-radius: 50%; object-fit: cover;
+      border: 2px solid rgba(201,168,76,0.5); margin: 0 auto 24px; display: block; }
+    .login-title { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; color: var(--gold); margin-bottom: 4px; }
+    .login-sub { font-size: 0.85rem; color: #a89060; margin-bottom: 28px; }
+    .login-input {
+      width: 100%; padding: 12px 16px; background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(201,168,76,0.3); border-radius: 8px; color: #e8ddc8;
+      font-size: 1rem; margin-bottom: 16px; outline: none; transition: border-color 0.2s;
+    }
+    .login-input:focus { border-color: var(--gold); }
+    .login-btn {
+      width: 100%; padding: 13px; background: var(--gold); color: #1a0f00;
+      border: none; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .login-btn:hover { background: var(--gold-light); }
+    .login-error { color: #e07070; font-size: 0.85rem; margin-top: 10px; min-height: 20px; }
+
+    /* ── Admin Layout ── */
+    .admin-shell { display: none; flex-direction: column; min-height: 100vh; }
+    .admin-shell.visible { display: flex; }
+    .admin-header {
+      background: linear-gradient(90deg, #1a0f00, #3d2200);
+      border-bottom: 1px solid rgba(201,168,76,0.3);
+      padding: 16px 32px; display: flex; align-items: center; gap: 16px;
+    }
+    .admin-header img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(201,168,76,0.4); }
+    .admin-header-title { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; color: var(--gold); }
+    .admin-header-sub { font-size: 0.75rem; color: #a89060; }
+    .admin-header-actions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+    .hdr-btn {
+      padding: 8px 16px; border-radius: 6px; border: 1px solid rgba(201,168,76,0.4);
+      background: transparent; color: var(--gold); cursor: pointer; font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .hdr-btn:hover { background: rgba(201,168,76,0.15); }
+    .hdr-btn.primary { background: var(--gold); color: #1a0f00; border-color: var(--gold); font-weight: 700; }
+    .hdr-btn.primary:hover { background: var(--gold-light); }
+
+    /* ── Body ── */
+    .admin-body { display: flex; flex: 1; gap: 0; }
+    .admin-main { flex: 1; padding: 32px; min-width: 0; }
+    .admin-sidebar { width: 340px; border-left: 1px solid rgba(201,168,76,0.15); padding: 24px; overflow-y: auto; }
+
+    /* ── Tabs ── */
+    .admin-tabs { display: flex; gap: 4px; margin-bottom: 24px; }
+    .admin-tab {
+      padding: 9px 20px; border-radius: 6px; border: 1px solid rgba(201,168,76,0.2);
+      background: transparent; color: #a89060; cursor: pointer; font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .admin-tab.active { background: var(--gold); color: #1a0f00; border-color: var(--gold); font-weight: 700; }
+
+    /* ── Legend ── */
+    .cal-legend {
+      display: flex; gap: 16px; margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .cal-legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #c8b890; }
+    .cal-dot {
+      width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0;
+    }
+    .dot-available { background: rgba(46,91,64,0.6); border: 1px solid #2e5b40; }
+    .dot-held { background: rgba(180,140,20,0.6); border: 1px solid #b48c14; }
+    .dot-confirmed { background: rgba(30,64,112,0.6); border: 1px solid #1e4070; }
+    .dot-blocked { background: rgba(139,26,26,0.6); border: 1px solid #8b1a1a; }
+
+    /* ── Status tip ── */
+    .status-tip {
+      background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.2);
+      border-radius: 8px; padding: 10px 14px; margin-bottom: 18px; font-size: 0.82rem; color: #c8b890;
+    }
+    .status-tip strong { color: var(--gold); }
+
+    /* ── FullCalendar custom ── */
+    #admin-calendar .fc { background: transparent; }
+    #admin-calendar .fc-toolbar-title { font-family: 'Cormorant Garamond', serif; color: var(--gold); font-size: 1.4rem; }
+    #admin-calendar .fc-button {
+      background: rgba(201,168,76,0.15) !important; border: 1px solid rgba(201,168,76,0.3) !important;
+      color: var(--gold) !important; padding: 6px 14px !important;
+    }
+    #admin-calendar .fc-button:hover { background: rgba(201,168,76,0.3) !important; }
+    #admin-calendar .fc-daygrid-day { cursor: pointer; }
+    #admin-calendar .fc-daygrid-day:hover { filter: brightness(1.2); }
+    #admin-calendar .fc-day-today { background: rgba(201,168,76,0.08) !important; }
+    #admin-calendar .fc-daygrid-day-number { color: #c8b890 !important; text-decoration: none !important; }
+    #admin-calendar .fc-day-other .fc-daygrid-day-number { color: #666 !important; }
+    #admin-calendar .fc-col-header-cell-cushion { color: var(--gold) !important; font-size: 0.8rem; }
+    #admin-calendar .fc-scrollgrid { border-color: rgba(201,168,76,0.1) !important; }
+    #admin-calendar .fc-scrollgrid td, #admin-calendar .fc-scrollgrid th { border-color: rgba(201,168,76,0.1) !important; }
+    #admin-calendar .fc-bg-event { opacity: 0.5; }
+
+    /* Status colors */
+    #admin-calendar .fc-day[data-status="blocked"] { background: rgba(139,26,26,0.25) !important; }
+    #admin-calendar .fc-day[data-status="confirmed"] { background: rgba(30,64,112,0.25) !important; }
+    #admin-calendar .fc-day[data-status="held"] { background: rgba(180,140,20,0.25) !important; }
+
+    /* ── Date click modal ── */
+    .date-modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      z-index: 999; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+    }
+    .date-modal-overlay.open { display: flex; }
+    .date-modal {
+      background: #1a0f00; border: 1px solid rgba(201,168,76,0.4); border-radius: 16px;
+      padding: 32px; width: 380px; max-width: 95vw;
+    }
+    .date-modal h3 { font-family: 'Cormorant Garamond', serif; color: var(--gold); font-size: 1.4rem; margin-bottom: 4px; }
+    .date-modal p { color: #a89060; font-size: 0.9rem; margin-bottom: 24px; }
+    .status-btns { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .status-btn {
+      padding: 12px 16px; border-radius: 8px; border: 1px solid; cursor: pointer;
+      font-size: 0.9rem; font-weight: 600; text-align: left; transition: all 0.2s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .status-btn.available { border-color: rgba(46,91,64,0.5); background: rgba(46,91,64,0.15); color: #7ec99a; }
+    .status-btn.available:hover { background: rgba(46,91,64,0.35); }
+    .status-btn.held { border-color: rgba(180,140,20,0.5); background: rgba(180,140,20,0.15); color: #e8c340; }
+    .status-btn.held:hover { background: rgba(180,140,20,0.35); }
+    .status-btn.confirmed { border-color: rgba(30,64,112,0.5); background: rgba(30,64,112,0.15); color: #7ab0f0; }
+    .status-btn.confirmed:hover { background: rgba(30,64,112,0.35); }
+    .status-btn.blocked { border-color: rgba(139,26,26,0.5); background: rgba(139,26,26,0.15); color: #e07070; }
+    .status-btn.blocked:hover { background: rgba(139,26,26,0.35); }
+    .status-btn.active { filter: brightness(1.4); }
+    .cancel-btn {
+      width: 100%; padding: 10px; background: transparent; border: 1px solid rgba(201,168,76,0.2);
+      border-radius: 8px; color: #a89060; cursor: pointer; font-size: 0.9rem;
+    }
+    .cancel-btn:hover { border-color: rgba(201,168,76,0.4); color: var(--gold); }
+
+    /* ── Sidebar ── */
+    .sidebar-section { margin-bottom: 28px; }
+    .sidebar-section h4 {
+      font-family: 'Cormorant Garamond', serif; color: var(--gold); font-size: 1.1rem;
+      margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(201,168,76,0.2);
+    }
+    .hold-card {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(201,168,76,0.15);
+      border-radius: 10px; padding: 12px; margin-bottom: 10px;
+    }
+    .hold-card-date { color: var(--gold); font-weight: 700; font-size: 0.85rem; margin-bottom: 4px; }
+    .hold-card-name { color: #e8ddc8; font-size: 0.9rem; }
+    .hold-card-type { color: #a89060; font-size: 0.8rem; margin-top: 2px; }
+    .hold-card-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .hold-action {
+      flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid; cursor: pointer;
+      font-size: 0.8rem; font-weight: 600; transition: all 0.2s; text-align: center;
+    }
+    .hold-action.confirm { border-color: rgba(30,64,112,0.5); color: #7ab0f0; background: rgba(30,64,112,0.1); }
+    .hold-action.confirm:hover { background: rgba(30,64,112,0.3); }
+    .hold-action.deny { border-color: rgba(139,26,26,0.4); color: #e07070; background: rgba(139,26,26,0.1); }
+    .hold-action.deny:hover { background: rgba(139,26,26,0.3); }
+    .empty-state { color: #666; font-size: 0.85rem; padding: 12px 0; text-align: center; }
+
+    /* ── Save toast ── */
+    .save-toast {
+      position: fixed; bottom: 24px; right: 24px; background: var(--green);
+      color: white; padding: 12px 20px; border-radius: 8px; font-size: 0.9rem; font-weight: 600;
+      opacity: 0; transform: translateY(10px); transition: all 0.3s; pointer-events: none; z-index: 9999;
+    }
+    .save-toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 768px) {
+      .admin-body { flex-direction: column; }
+      .admin-sidebar { width: 100%; border-left: none; border-top: 1px solid rgba(201,168,76,0.15); }
+      .admin-main { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── LOGIN ── -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <img src="./assets/logo-dark.jpeg" alt="Cox Landing" class="login-logo">
+    <div class="login-title">Cox Landing Admin</div>
+    <div class="login-sub">Calendar & Availability Manager</div>
+    <input type="password" id="loginPw" class="login-input" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">Sign In</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- ── ADMIN SHELL ── -->
+<div class="admin-shell" id="adminShell">
+
+  <div class="admin-header">
+    <img src="./assets/logo-dark.jpeg" alt="Logo">
+    <div>
+      <div class="admin-header-title">Cox Landing Hidden Gem</div>
+      <div class="admin-header-sub">Availability Manager</div>
+    </div>
+    <div class="admin-header-actions">
+      <span id="saveStatusBadge" style="font-size:0.78rem;color:#a89060;"></span>
+      <button class="hdr-btn primary" onclick="saveCalendar()"><i class="fas fa-save"></i> Save Changes</button>
+      <a href="/" class="hdr-btn"><i class="fas fa-external-link-alt"></i> View Site</a>
+      <button class="hdr-btn" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+  </div>
+
+  <div class="admin-body">
+    <div class="admin-main">
+      <div class="cal-legend">
+        <div class="cal-legend-item"><span class="cal-dot dot-available"></span> Available</div>
+        <div class="cal-legend-item"><span class="cal-dot dot-held"></span> Hold Requested</div>
+        <div class="cal-legend-item"><span class="cal-dot dot-confirmed"></span> Confirmed</div>
+        <div class="cal-legend-item"><span class="cal-dot dot-blocked"></span> Blocked / Unavailable</div>
+      </div>
+      <div class="status-tip">
+        <strong>Tip:</strong> Click any date to change its status. Hold Requested dates require your confirmation before they become Confirmed.
+      </div>
+      <div id="admin-calendar"></div>
+    </div>
+
+    <div class="admin-sidebar">
+      <div class="sidebar-section">
+        <h4><i class="fas fa-clock"></i> Pending Holds</h4>
+        <div id="pendingHoldsList"></div>
+      </div>
+      <div class="sidebar-section">
+        <h4><i class="fas fa-check-circle"></i> Confirmed Dates</h4>
+        <div id="confirmedList"></div>
+      </div>
+      <div class="sidebar-section">
+        <h4><i class="fas fa-ban"></i> Blocked Dates</h4>
+        <div id="blockedList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── DATE STATUS MODAL ── -->
+<div class="date-modal-overlay" id="dateModal">
+  <div class="date-modal">
+    <h3 id="modalDateTitle">—</h3>
+    <p id="modalDateSub">Select a status for this date</p>
+    <div class="status-btns">
+      <button class="status-btn available" onclick="setDateStatus('available')">
+        <span>🟢</span> Available <small style="margin-left:auto;opacity:0.7;">Open for booking</small>
+      </button>
+      <button class="status-btn held" id="heldBtn" onclick="setDateStatus('held')">
+        <span>🟡</span> Hold Requested <small style="margin-left:auto;opacity:0.7;">Awaiting review</small>
+      </button>
+      <button class="status-btn confirmed" onclick="setDateStatus('confirmed')">
+        <span>🔵</span> Confirmed <small style="margin-left:auto;opacity:0.7;">Booking confirmed</small>
+      </button>
+      <button class="status-btn blocked" onclick="setDateStatus('blocked')">
+        <span>🔴</span> Block Date <small style="margin-left:auto;opacity:0.7;">Mark as unavailable</small>
+      </button>
+    </div>
+    <button class="cancel-btn" onclick="closeDateModal()">Cancel</button>
+  </div>
+</div>
+
+<div class="save-toast" id="saveToast">✓ Changes saved!</div>
+
+<script>
+  // ── Auth ──
+  const ADMIN_PW = localStorage.getItem('cl_admin_pw');
+  let authed = false;
+  let calState = { blockedDates: [], heldDates: [], confirmedDates: [] };
+  let adminCal = null;
+  let selectedDate = null;
+  let unsaved = false;
+
+  function doLogin() {
+    const pw = document.getElementById('loginPw').value;
+    // Quick client check + server verification
+    fetch('/.netlify/functions/calendar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw, ...calState })
+    }).then(async (res) => {
+      if (res.ok || res.status === 200) {
+        localStorage.setItem('cl_admin_pw', pw);
+        unlockAdmin(pw);
+      } else {
+        document.getElementById('loginError').textContent = 'Incorrect password.';
+      }
+    }).catch(() => {
+      // If function not set up yet, try default password
+      if (pw === 'CoxLanding26' || pw === localStorage.getItem('cl_admin_pw_confirmed')) {
+        localStorage.setItem('cl_admin_pw', pw);
+        unlockAdmin(pw);
+      } else {
+        document.getElementById('loginError').textContent = 'Incorrect password.';
+      }
+    });
+  }
+
+  function unlockAdmin(pw) {
+    authed = true;
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('adminShell').classList.add('visible');
+    loadState();
+  }
+
+  function doLogout() {
+    localStorage.removeItem('cl_admin_pw');
+    location.reload();
+  }
+
+  // Auto-login if stored
+  window.addEventListener('DOMContentLoaded', () => {
+    const stored = localStorage.getItem('cl_admin_pw');
+    if (stored) unlockAdmin(stored);
+    else initAdminCalendar();
+  });
+
+  // ── State ──
+  async function loadState() {
+    try {
+      const res = await fetch('/.netlify/functions/calendar');
+      if (res.ok) {
+        const data = await res.json();
+        if (!data._noToken) calState = data;
+        else {
+          // Function available but no token — load from localStorage
+          const local = localStorage.getItem('cl_calendar_state');
+          if (local) calState = JSON.parse(local);
+        }
+      }
+    } catch {
+      const local = localStorage.getItem('cl_calendar_state');
+      if (local) calState = JSON.parse(local);
+    }
+    initAdminCalendar();
+    renderSidebar();
+  }
+
+  async function saveCalendar() {
+    // Always save locally
+    localStorage.setItem('cl_calendar_state', JSON.stringify(calState));
+
+    const pw = localStorage.getItem('cl_admin_pw') || 'CoxLanding26';
+    try {
+      const res = await fetch('/.netlify/functions/calendar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pw, ...calState })
+      });
+      if (res.ok) {
+        showToast('✓ Changes saved & synced!');
+        document.getElementById('saveStatusBadge').textContent = 'Saved ' + new Date().toLocaleTimeString();
+      } else {
+        showToast('✓ Saved locally (sync pending setup)');
+      }
+    } catch {
+      showToast('✓ Saved locally');
+    }
+    unsaved = false;
+    adminCal && adminCal.refetchEvents();
+    renderSidebar();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('saveToast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ── Calendar ──
+  function getDateStatus(dateStr) {
+    if (calState.blockedDates.includes(dateStr)) return 'blocked';
+    if (calState.confirmedDates.some(d => d.date === dateStr)) return 'confirmed';
+    if (calState.heldDates.some(d => d.date === dateStr)) return 'held';
+    return 'available';
+  }
+
+  function getAdminEvents() {
+    const events = [];
+    calState.blockedDates.forEach(d => {
+      events.push({ start: d, allDay: true, display: 'background', backgroundColor: 'rgba(139,26,26,0.4)', extendedProps: { status: 'blocked' } });
+    });
+    calState.heldDates.forEach(item => {
+      events.push({ start: item.date, allDay: true, display: 'background', backgroundColor: 'rgba(180,140,20,0.4)', extendedProps: { status: 'held' } });
+    });
+    calState.confirmedDates.forEach(item => {
+      events.push({ start: item.date, allDay: true, display: 'background', backgroundColor: 'rgba(30,64,112,0.4)', extendedProps: { status: 'confirmed' } });
+    });
+    return events;
+  }
+
+  function initAdminCalendar() {
+    const el = document.getElementById('admin-calendar');
+    if (!el) return;
+    adminCal = new FullCalendar.Calendar(el, {
+      initialView: 'dayGridMonth',
+      headerToolbar: { left: 'prev', center: 'title', right: 'next' },
+      height: 'auto',
+      events: getAdminEvents,
+      dayCellDidMount: (info) => {
+        const dateStr = info.date.toISOString().split('T')[0];
+        const status = getDateStatus(dateStr);
+        info.el.setAttribute('data-status', status);
+      },
+      dateClick: (info) => openDateModal(info.dateStr)
+    });
+    adminCal.render();
+  }
+
+  // ── Date Modal ──
+  function openDateModal(dateStr) {
+    selectedDate = dateStr;
+    const d = new Date(dateStr + 'T12:00:00');
+    const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('modalDateTitle').textContent = d.toLocaleDateString('en-US', opts);
+    const status = getDateStatus(dateStr);
+    document.getElementById('modalDateSub').textContent = `Current status: ${status.charAt(0).toUpperCase() + status.slice(1)}`;
+    // Highlight current status
+    document.querySelectorAll('.status-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.status-btn.${status}`)?.classList.add('active');
+    document.getElementById('dateModal').classList.add('open');
+  }
+
+  function closeDateModal() {
+    document.getElementById('dateModal').classList.remove('open');
+    selectedDate = null;
+  }
+
+  function setDateStatus(status) {
+    if (!selectedDate) return;
+    const dateStr = selectedDate;
+
+    // Remove from all lists
+    calState.blockedDates = calState.blockedDates.filter(d => d !== dateStr);
+    calState.heldDates = calState.heldDates.filter(d => d.date !== dateStr);
+    calState.confirmedDates = calState.confirmedDates.filter(d => d.date !== dateStr);
+
+    if (status === 'blocked') {
+      calState.blockedDates.push(dateStr);
+    } else if (status === 'held') {
+      calState.heldDates.push({ date: dateStr, name: 'Admin Hold', email: '', type: 'Admin' });
+    } else if (status === 'confirmed') {
+      calState.confirmedDates.push({ date: dateStr, name: 'Confirmed', email: '' });
+    }
+    // 'available' = removed from all lists above
+
+    unsaved = true;
+    closeDateModal();
+    adminCal && adminCal.refetchEvents();
+
+    // Re-render day cell status
+    document.querySelectorAll('.fc-daygrid-day').forEach(cell => {
+      const d = cell.getAttribute('data-date');
+      if (d) cell.setAttribute('data-status', getDateStatus(d));
+    });
+    renderSidebar();
+  }
+
+  // ── Sidebar ──
+  function formatDisplayDate(dateStr) {
+    const d = new Date(dateStr + 'T12:00:00');
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function renderSidebar() {
+    // Pending holds
+    const ph = document.getElementById('pendingHoldsList');
+    if (calState.heldDates.length === 0) {
+      ph.innerHTML = '<div class="empty-state">No pending hold requests</div>';
+    } else {
+      ph.innerHTML = calState.heldDates.map((item, i) => `
+        <div class="hold-card">
+          <div class="hold-card-date">${formatDisplayDate(item.date)}</div>
+          <div class="hold-card-name">${item.name || 'Unknown'}</div>
+          <div class="hold-card-type">${item.type || ''} ${item.email ? '· ' + item.email : ''}</div>
+          <div class="hold-card-actions">
+            <button class="hold-action confirm" onclick="confirmHold(${i})">✓ Confirm</button>
+            <button class="hold-action deny" onclick="denyHold(${i})">✕ Deny</button>
+          </div>
+        </div>`).join('');
+    }
+
+    // Confirmed
+    const cl = document.getElementById('confirmedList');
+    cl.innerHTML = calState.confirmedDates.length === 0
+      ? '<div class="empty-state">No confirmed bookings</div>'
+      : calState.confirmedDates.map(item => `
+          <div class="hold-card">
+            <div class="hold-card-date">${formatDisplayDate(item.date)}</div>
+            <div class="hold-card-name">${item.name || 'Confirmed'}</div>
+          </div>`).join('');
+
+    // Blocked
+    const bl = document.getElementById('blockedList');
+    bl.innerHTML = calState.blockedDates.length === 0
+      ? '<div class="empty-state">No blocked dates</div>'
+      : calState.blockedDates.map(d => `
+          <div class="hold-card" style="display:flex;align-items:center;justify-content:space-between;">
+            <div class="hold-card-date" style="margin:0;">${formatDisplayDate(d)}</div>
+            <button onclick="unblockDate('${d}')" style="background:transparent;border:none;color:#e07070;cursor:pointer;font-size:0.8rem;">✕ Unblock</button>
+          </div>`).join('');
+  }
+
+  function confirmHold(i) {
+    const hold = calState.heldDates[i];
+    calState.heldDates.splice(i, 1);
+    calState.confirmedDates.push({ date: hold.date, name: hold.name, email: hold.email });
+    unsaved = true;
+    adminCal && adminCal.refetchEvents();
+    renderSidebar();
+  }
+
+  function denyHold(i) {
+    calState.heldDates.splice(i, 1);
+    unsaved = true;
+    adminCal && adminCal.refetchEvents();
+    renderSidebar();
+  }
+
+  function unblockDate(d) {
+    calState.blockedDates = calState.blockedDates.filter(x => x !== d);
+    unsaved = true;
+    adminCal && adminCal.refetchEvents();
+    renderSidebar();
+  }
+
+  // ── Close modal on overlay ──
+  document.getElementById('dateModal').addEventListener('click', (e) => {
+    if (e.target.id === 'dateModal') closeDateModal();
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (unsaved) { e.preventDefault(); e.returnValue = ''; }
+  });
+</script>
+</body>
+</html>
